@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 import config
 from repositories.conta_repository import ContaRepository
 from repositories.idempotencia_repository import IdempotenciaRepository
+from services.armazenamento import EstadoDuravel
 from routes import router
 from services.bully_service import ServicoBully
 from services.credito_remoto import aplicar_credito_remoto
@@ -60,8 +61,10 @@ app.add_middleware(
 app.state.id_agencia = id_agencia
 app.state.relogio = RelogioVetorial(id_agencia, config.NUMERO_AGENCIAS)
 app.state.registro = RegistroEventos(f"agencia-{id_agencia}")
-app.state.contas = ContaRepository()
-app.state.idempotencia = IdempotenciaRepository()
+# Contas e chaves de idempotencia vivem no estado duravel, gravado em DATA_DIR
+app.state.estado = EstadoDuravel(id_agencia)
+app.state.contas = ContaRepository(app.state.estado)
+app.state.idempotencia = IdempotenciaRepository(app.state.estado)
 app.state.bully = ServicoBully(id_agencia, app.state.relogio, app.state.registro)
 
 app.include_router(router)
@@ -69,7 +72,7 @@ app.include_router(router)
 exigir_configuracao()
 
 # Consumidor: aplica creditos publicados por outras agencias no RabbitMQ
-assinar(id_agencia, aplicar_credito_remoto(app.state.contas, app.state.relogio, app.state.registro, IdempotenciaRepository()))
+assinar(id_agencia, aplicar_credito_remoto(app.state.contas, app.state.relogio, app.state.registro, app.state.idempotencia))
 
 if __name__ == "__main__":
     import uvicorn
