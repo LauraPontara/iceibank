@@ -79,5 +79,10 @@ def transacoes(request: Request):
         return {
             "coordenacoes": copy.deepcopy(list(estado.coordenacoes.values())),
             "participacoes": copy.deepcopy(list(estado.participacoes.values())),
+            # So saldo e reserva (sem nome nem hash de senha), para conferir o invariante
+            "contas": [
+                {"id": c["id"], "saldo": c["saldo"], "reservado": c.get("reservado", 0)}
+                for c in sorted(estado.contas.values(), key=lambda c: c["id"])
+            ],
             "vetor": vetor,
         }
