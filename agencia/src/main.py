@@ -15,6 +15,7 @@ from services.bully_service import ServicoBully
 from services.credito_remoto import aplicar_credito_remoto
 from services.event_log import RegistroEventos
 from services.mensageria import assinar, exigir_configuracao
+from services.participante import Participante
 from services.relogio_vetorial import RelogioVetorial
 
 id_agencia = int(os.environ.get("AGENCIA_ID", "0"))
@@ -22,6 +23,9 @@ agencia_config = next((a for a in config.AGENCIAS if a["id"] == id_agencia), Non
 
 if agencia_config is None:
     raise SystemExit(f"Agência {id_agencia} não configurada em config.py")
+
+if not config.TOKEN_INTERNO:
+    raise SystemExit("Defina TOKEN_INTERNO (segredo compartilhado entre as agências) antes de iniciar.")
 
 ATRASO_ELEICAO_INICIAL_S = 1
 
@@ -39,6 +43,7 @@ async def ciclo_de_vida(app: FastAPI):
     # ja consiga receber respostas e anuncios quando a eleicao comecar.
     threading.Timer(ATRASO_ELEICAO_INICIAL_S, app.state.bully.iniciar_eleicao).start()
     app.state.bully.iniciar_heartbeat()
+    app.state.participante.iniciar_resolucao()
     yield
 
 
@@ -66,6 +71,7 @@ app.state.estado = EstadoDuravel(id_agencia)
 app.state.contas = ContaRepository(app.state.estado)
 app.state.idempotencia = IdempotenciaRepository(app.state.estado)
 app.state.bully = ServicoBully(id_agencia, app.state.relogio, app.state.registro)
+app.state.participante = Participante(id_agencia, app.state.relogio, app.state.registro, app.state.estado)
 
 app.include_router(router)
 
