@@ -28,6 +28,8 @@ $portaSite = 5500
 $adminUsuario = 'admin'
 $adminSenha = 'admin1234'
 $senhaContas = 'demo1234'
+# Segredo das rotas internas (Bully e 2PC): so vale para esta demonstracao local
+$tokenInterno = 'demo-token-interno'
 
 # O numero da conta define a agencia (id % 3). A lider inicial e a Agencia 2, entao
 # a conta principal fica na Agencia 0 e continua de pe quando a lider e derrubada.
@@ -113,7 +115,7 @@ function Subir-Agencias {
     Remove-Item (Join-Path $pastaAgencia 'data\*.jsonl') -ErrorAction SilentlyContinue
     0..2 | ForEach-Object {
         Abrir-Janela "Agencia $_" (
-            "Set-Location '$pastaAgencia'; `$env:AGENCIA_ID='$_'; `$env:RABBITMQ_URL='$urlRabbit'; " +
+            "Set-Location '$pastaAgencia'; `$env:AGENCIA_ID='$_'; `$env:RABBITMQ_URL='$urlRabbit'; `$env:TOKEN_INTERNO='$tokenInterno'; " +
             "`$env:ICEIBANK_ADMIN_USUARIO='$adminUsuario'; `$env:ICEIBANK_ADMIN_SENHA='$adminSenha'; `$env:PYTHONUNBUFFERED='1'; py src/main.py"
         )
     }
