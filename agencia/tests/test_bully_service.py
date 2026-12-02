@@ -72,6 +72,15 @@ class TestAnuncioDeCoordenador(unittest.TestCase):
         servico.receber_coordenador(1, [0, 1, 0])
         self.assertEqual(servico.obter_lider_atual(), 1)
 
+    @patch("services.bully_service.threading.Thread")
+    def test_rejeita_lider_com_id_menor_que_o_proprio_e_disputa(self, thread):
+        servico = criar_servico(2)
+        servico.receber_coordenador(0, [1, 0, 0])
+        self.assertIsNone(servico.obter_lider_atual())
+        servico.registro.registrar.assert_called_once()
+        self.assertEqual(servico.registro.registrar.call_args.args[0], "LIDER_MENOR_REJEITADO")
+        self.assertEqual(thread.call_args.kwargs["target"], servico.iniciar_eleicao)
+
 
 class TestHeartbeat(unittest.TestCase):
     @patch("services.bully_service.requests.post", side_effect=recusar_conexao)
