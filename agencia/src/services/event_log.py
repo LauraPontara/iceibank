@@ -3,13 +3,14 @@ import os
 import threading
 from datetime import datetime, timezone
 
+import config
+
 
 class RegistroEventos:
     def __init__(self, nome_agencia):
         self.nome_agencia = nome_agencia
-        pasta_dados = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data")
-        os.makedirs(pasta_dados, exist_ok=True)
-        self.caminho_arquivo = os.path.join(pasta_dados, f"eventos-{nome_agencia}.jsonl")
+        os.makedirs(config.DATA_DIR, exist_ok=True)
+        self.caminho_arquivo = os.path.join(config.DATA_DIR, f"eventos-{nome_agencia}.jsonl")
         self._lock = threading.Lock()
 
     def registrar(self, tipo, timestamp_vetorial, detalhes):
