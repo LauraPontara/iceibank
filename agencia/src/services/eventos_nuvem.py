@@ -20,7 +20,9 @@ def criar_cliente_sns():
 
     # Timeout curto e nenhuma nova tentativa: quem insiste, se precisar, e quem chama
     config = Config(connect_timeout=TIMEOUT_S, read_timeout=TIMEOUT_S, retries={"max_attempts": 0})
-    return boto3.client("sns", config=config)
+    # O botocore so le AWS_DEFAULT_REGION; o compose (como no roteiro) define AWS_REGION
+    regiao = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "us-east-1"
+    return boto3.client("sns", region_name=regiao, config=config)
 
 
 def montar_evento(coord: dict, id_agencia: int) -> dict:
@@ -43,7 +45,14 @@ class EventosNuvem:
         self.relogio = relogio
         self.registro = registro
         self.topico = topico
-        self.cliente = cliente if cliente is not None else (criar_cliente_sns() if topico else None)
+        self.cliente = cliente
+        if topico and cliente is None:
+            try:
+                self.cliente = criar_cliente_sns()
+            except Exception as erro:
+                # Configuracao da nuvem errada nao pode impedir a agencia de subir
+                print(f"[nuvem] publicacao desativada: {erro!r}", flush=True)
+                self.topico = ""
 
     @property
     def ativo(self) -> bool:
