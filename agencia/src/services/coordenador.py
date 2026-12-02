@@ -19,7 +19,7 @@ class Coordenador:
     participante e dos controllers de conta). Nenhuma chamada de rede acontece com
     um lock seguro."""
 
-    def __init__(self, id_agencia, relogio, registro, estado, participante_local, eventos_nuvem=None):
+    def __init__(self, id_agencia, relogio, registro, estado, participante_local, outbox=None):
         self.id_agencia = id_agencia
         self.relogio = relogio
         self.registro = registro
@@ -27,7 +27,8 @@ class Coordenador:
         # Quando a conta esta nesta propria agencia, o voto e a decisao vao direto ao
         # participante local, sem uma chamada HTTP para si mesma.
         self.participante_local = participante_local
-        self.eventos_nuvem = eventos_nuvem
+        # Parte F: o evento de cada decisao vai para a nuvem pelo outbox
+        self.outbox = outbox
         self._reentregando = threading.Lock()
 
     def _url_de(self, id_agencia):
@@ -161,11 +162,13 @@ class Coordenador:
         with self.relogio.exclusivo(), self.estado.lock:
             coord["decisao"] = "COMMIT" if all(p["voto"] == "SIM" for p in coord["participantes"]) else "ABORT"
             coord["estado"] = "DECIDIDA"
+            if self.outbox is not None:
+                self.outbox.registrar(coord)  # o evento e gravado junto com a decisao
             self.estado.salvar()
             self.registro.registrar(f"2PC_DECISAO_{coord['decisao']}", self.relogio.evento_local(), {"txId": tx_id})
         falhar("coordenador-apos-decidir")
-        if self.eventos_nuvem is not None:
-            self.eventos_nuvem.publicar_decisao(coord)  # notificacao opcional, fora do caminho critico
+        if self.outbox is not None:
+            self.outbox.publicar_agora()  # notificacao opcional, fora do caminho critico
 
         # FASE 2: comunica a decisao a todos
         self._em_paralelo(self._entregar_decisao, coord, coord["participantes"])
@@ -197,6 +200,8 @@ class Coordenador:
                 if coord["estado"] == "PREPARANDO":
                     coord["decisao"] = "ABORT"
                     coord["estado"] = "DECIDIDA"
+                    if self.outbox is not None:
+                        self.outbox.registrar(coord)
                     mudou = True
                     self.registro.registrar("2PC_ABORTO_PRESUMIDO", self.relogio.evento_local(), {"txId": coord["txId"]})
             if mudou:

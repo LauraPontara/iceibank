@@ -17,6 +17,7 @@ from services.credito_remoto import aplicar_credito_remoto
 from services.event_log import RegistroEventos
 from services.eventos_nuvem import EventosNuvem
 from services.mensageria import assinar, exigir_configuracao
+from services.outbox import Outbox
 from services.participante import Participante
 from services.relogio_vetorial import RelogioVetorial
 
@@ -47,6 +48,7 @@ async def ciclo_de_vida(app: FastAPI):
     app.state.bully.iniciar_heartbeat()
     app.state.participante.iniciar_resolucao()
     app.state.coordenador.iniciar_reentrega()
+    app.state.outbox.iniciar()
     yield
 
 
@@ -75,11 +77,13 @@ app.state.contas = ContaRepository(app.state.estado)
 app.state.idempotencia = IdempotenciaRepository(app.state.estado)
 app.state.bully = ServicoBully(id_agencia, app.state.relogio, app.state.registro)
 app.state.participante = Participante(id_agencia, app.state.relogio, app.state.registro, app.state.estado)
-# Parte F: publica cada decisao num topico SNS (so com SNS_TOPIC_ARN definido)
+# Parte F: publica cada decisao num topico SNS (so com SNS_TOPIC_ARN definido),
+# passando pelo outbox gravado no estado duravel
 app.state.eventos_nuvem = EventosNuvem(id_agencia, app.state.relogio, app.state.registro)
+app.state.outbox = Outbox(id_agencia, app.state.relogio, app.state.registro, app.state.estado, app.state.eventos_nuvem)
 app.state.coordenador = Coordenador(
     id_agencia, app.state.relogio, app.state.registro, app.state.estado, app.state.participante,
-    eventos_nuvem=app.state.eventos_nuvem,
+    outbox=app.state.outbox,
 )
 
 # Recuperacao ANTES de aceitar requisicoes: decide o destino das transacoes que
