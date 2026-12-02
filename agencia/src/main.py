@@ -12,6 +12,7 @@ from repositories.idempotencia_repository import IdempotenciaRepository
 from services.armazenamento import EstadoDuravel
 from routes import router
 from services.bully_service import ServicoBully
+from services.coordenador import Coordenador
 from services.credito_remoto import aplicar_credito_remoto
 from services.event_log import RegistroEventos
 from services.mensageria import assinar, exigir_configuracao
@@ -44,6 +45,7 @@ async def ciclo_de_vida(app: FastAPI):
     threading.Timer(ATRASO_ELEICAO_INICIAL_S, app.state.bully.iniciar_eleicao).start()
     app.state.bully.iniciar_heartbeat()
     app.state.participante.iniciar_resolucao()
+    app.state.coordenador.iniciar_reentrega()
     yield
 
 
@@ -72,6 +74,13 @@ app.state.contas = ContaRepository(app.state.estado)
 app.state.idempotencia = IdempotenciaRepository(app.state.estado)
 app.state.bully = ServicoBully(id_agencia, app.state.relogio, app.state.registro)
 app.state.participante = Participante(id_agencia, app.state.relogio, app.state.registro, app.state.estado)
+app.state.coordenador = Coordenador(
+    id_agencia, app.state.relogio, app.state.registro, app.state.estado, app.state.participante
+)
+
+# Recuperacao ANTES de aceitar requisicoes: decide o destino das transacoes que
+# esta agencia coordenava quando caiu (aborto presumido para as nao decididas).
+app.state.coordenador.recuperar()
 
 app.include_router(router)
 
