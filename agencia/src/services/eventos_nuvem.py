@@ -1,10 +1,9 @@
 import json
 import os
-import threading
 from datetime import datetime, timezone
 
 # Publica, num topico SNS (na nuvem local, o LocalStack), o resultado de cada
-# transferencia decidida. E uma notificacao "melhor esforco": acontece FORA do
+# transferencia decidida. Quem chama e o outbox (services/outbox.py). E uma notificacao "melhor esforco": acontece FORA do
 # caminho critico do 2PC. Se a nuvem estiver fora do ar, a transferencia nao e
 # afetada (so o comprovante deixa de ser gerado).
 #
@@ -69,11 +68,3 @@ class EventosNuvem:
             return False
         self.registro.registrar("NUVEM_EVENTO_PUBLICADO", self.relogio.evento_local(), {"txId": evento["txId"]})
         return True
-
-    def publicar_decisao(self, coord: dict) -> None:
-        # O boto3 e sincrono: a publicacao roda numa thread propria para que nem o
-        # timeout da nuvem atrase a fase 2 do 2PC
-        if not self.ativo:
-            return
-        evento = montar_evento(coord, self.id_agencia)
-        threading.Thread(target=self.publicar, args=(evento,), name=f"sns-{coord['txId']}", daemon=True).start()

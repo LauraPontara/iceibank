@@ -45,11 +45,6 @@ class TestEventosNuvem(unittest.TestCase):
         self.assertFalse(self.eventos.publicar(montar_evento(COORD, 2)))
         self.assertEqual(self.eventos_registrados(), ["NUVEM_PUBLICACAO_FALHOU"])
 
-    def test_sem_topico_nao_publica(self):
-        eventos = EventosNuvem(2, RelogioVetorial(2, 3), self.registro, topico="", cliente=self.cliente)
-        eventos.publicar_decisao(COORD)
-        self.cliente.publish.assert_not_called()
-
 
 if __name__ == "__main__":
     unittest.main()
