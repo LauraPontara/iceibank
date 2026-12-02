@@ -15,6 +15,7 @@ from services.bully_service import ServicoBully
 from services.coordenador import Coordenador
 from services.credito_remoto import aplicar_credito_remoto
 from services.event_log import RegistroEventos
+from services.eventos_nuvem import EventosNuvem
 from services.mensageria import assinar, exigir_configuracao
 from services.participante import Participante
 from services.relogio_vetorial import RelogioVetorial
@@ -74,8 +75,11 @@ app.state.contas = ContaRepository(app.state.estado)
 app.state.idempotencia = IdempotenciaRepository(app.state.estado)
 app.state.bully = ServicoBully(id_agencia, app.state.relogio, app.state.registro)
 app.state.participante = Participante(id_agencia, app.state.relogio, app.state.registro, app.state.estado)
+# Parte F: publica cada decisao num topico SNS (so com SNS_TOPIC_ARN definido)
+app.state.eventos_nuvem = EventosNuvem(id_agencia, app.state.relogio, app.state.registro)
 app.state.coordenador = Coordenador(
-    id_agencia, app.state.relogio, app.state.registro, app.state.estado, app.state.participante
+    id_agencia, app.state.relogio, app.state.registro, app.state.estado, app.state.participante,
+    eventos_nuvem=app.state.eventos_nuvem,
 )
 
 # Recuperacao ANTES de aceitar requisicoes: decide o destino das transacoes que
