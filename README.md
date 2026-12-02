@@ -7,6 +7,57 @@ Trabalho Prático do Laboratório de Desenvolvimento de Aplicações Móveis e D
 
 Clique na imagem para assistir (4min49s, sem áudio). O vídeo usa gravações reais do sistema rodando: as 3 agências conectadas ao RabbitMQ no CloudAMQP, o site e o app Flutter num celular Android. Ele passa pela mensageria com relógio vetorial, a resiliência da fila e a dead-letter queue (Sprint 2), e pela eleição de líder com failover, o app com painel da líder, o tratamento de erros e o modo offline-first com conflito (Sprint 3).
 
+## Docker Compose, 2PC e nuvem local (Sprint 4)
+
+A partir do Sprint 4, as 3 agências, o RabbitMQ e o LocalStack sobem pelo `docker compose`. Cada agência grava o seu estado (contas, reservas e transações do 2PC) em um volume nomeado, então os dados sobrevivem a um `restart` e a um `down` sem `-v`. As portas continuam 4030, 4031 e 4032. As transferências entre agências agora passam pelo 2PC, coordenado pela líder do Bully.
+
+Antes da primeira vez, crie o `.env` a partir do exemplo e troque os valores. O `.env` não é versionado.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+O `TOKEN_INTERNO` é obrigatório: sem ele as agências não sobem, e as rotas internas (Bully e 2PC) recusam chamadas sem o cabeçalho `x-token-interno`. O `LOCALSTACK_AUTH_TOKEN` é o token da sua conta no LocalStack. Para subir só as agências e o RabbitMQ:
+
+```powershell
+docker compose up -d --build
+```
+
+Para subir também a nuvem local, empacote as funções Lambda, suba com o perfil `nuvem` e crie os recursos (tópico SNS, fila SQS, bucket S3, tabela DynamoDB, as duas funções e a API). O LocalStack não guarda estado, então o `init.sh` precisa rodar de novo sempre que ele reiniciar:
+
+```powershell
+powershell -File serverless/empacotar.ps1
+docker compose --profile nuvem up -d --build
+docker compose exec localstack sh /scripts/init.sh
+```
+
+O `init.sh` termina mostrando a URL da API de comprovantes (`GET /comprovantes/{txId}`). Para ver as transações do 2PC, os eventos pendentes no outbox e o invariante da soma dos saldos:
+
+```powershell
+python agencia/transacoes.py
+docker compose logs -f agencia-2
+```
+
+Para testar as falhas da Parte D, defina o ponto de falha da agência e recrie só ela. Por exemplo, para a coordenadora cair logo depois de decidir:
+
+```powershell
+$env:FALHA_2PC_2 = "coordenador-apos-decidir"
+docker compose up -d agencia-2
+```
+
+Os testes de unidade rodam fora do Docker:
+
+```powershell
+cd agencia
+python -m pytest tests
+```
+
+Para desligar tudo e apagar os volumes (zera as contas):
+
+```powershell
+docker compose --profile nuvem down -v
+```
+
 ## RabbitMQ (Sprint 2)
 
 As agências trocam créditos entre si por mensageria. O broker pode ser uma instância gratuita no CloudAMQP (plano Little Lemur, o caminho principal do roteiro) ou um RabbitMQ local em Docker. A aplicação funciona igual nos dois casos, só muda o valor de `RABBITMQ_URL`.
@@ -49,6 +100,7 @@ As credenciais vêm de variáveis de ambiente, definidas ao iniciar cada agênci
 cd "C:\faculdade\Lab\iceibank\agencia"
 $env:AGENCIA_ID = "0"
 $env:RABBITMQ_URL = "amqp://guest:guest@localhost:5672/"
+$env:TOKEN_INTERNO = "<o mesmo segredo nas 3 agências>"
 $env:ICEIBANK_ADMIN_USUARIO = "admin"
 $env:ICEIBANK_ADMIN_SENHA = "<escolha uma senha>"
 py src/main.py
@@ -58,7 +110,7 @@ Use o mesmo usuário e a mesma senha nas 3 agências, porque o token de administ
 
 ## Demonstração
 
-O script `demo.ps1` sobe o RabbitMQ, as 3 agências e o site, cria as contas de teste, instala o app no celular conectado por USB e mostra no final os dados de login e os saldos. O celular precisa estar no mesmo Wi-Fi do computador.
+O script `demo.ps1` sobe o RabbitMQ, as 3 agências (como processos locais, fora do compose) e o site, cria as contas de teste, instala o app no celular conectado por USB e mostra no final os dados de login e os saldos. O celular precisa estar no mesmo Wi-Fi do computador.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\demo.ps1
