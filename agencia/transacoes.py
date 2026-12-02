@@ -65,6 +65,8 @@ def main() -> None:
                 f"  [participante] {p['txId'][:8]}  {op['tipo']:<7} conta {op['idConta']} "
                 f"valor {formatar(op['valor'])}  estado={p['estado']}"
             )
+        if dados.get("outbox"):
+            print(f"  [outbox]       {len(dados['outbox'])} evento(s) aguardando a nuvem: {', '.join(t[:8] for t in dados['outbox'])}")
         if not dados["coordenacoes"] and not dados["participacoes"]:
             print("  (nenhuma transação)")
         for conta in dados["contas"]:

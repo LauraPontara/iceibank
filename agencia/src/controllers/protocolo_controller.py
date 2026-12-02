@@ -84,5 +84,7 @@ def transacoes(request: Request):
                 {"id": c["id"], "saldo": c["saldo"], "reservado": c.get("reservado", 0)}
                 for c in sorted(estado.contas.values(), key=lambda c: c["id"])
             ],
+            # Eventos de decisao gravados e ainda nao publicados na nuvem (outbox)
+            "outbox": sorted(estado.outbox),
             "vetor": vetor,
         }
