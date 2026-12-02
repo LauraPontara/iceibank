@@ -12,6 +12,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from controllers.contas_controller import SincronizarBody, ValorBody, sacar, sincronizar_operacao_pendente
 from repositories.conta_repository import ContaRepository
 from repositories.idempotencia_repository import IdempotenciaRepository
+from services.coordenador import Coordenador
+from services.participante import Participante
 from services.relogio_vetorial import RelogioVetorial
 
 TOKEN_DONO = {"tipo": "usuario", "sub": "3"}
@@ -23,8 +25,13 @@ class TestSincronizacao(unittest.TestCase):
         self.contas.criar(3, "Ana", "hash", 100)
         self.contas.criar(6, "Bia", "hash", 0)
         self.relogio = RelogioVetorial(0, 3)
+        registro = MagicMock()
+        # A agencia 0 e a lider e dona das contas 3 e 6: o 2PC roda todo localmente
+        participante = Participante(0, self.relogio, registro, self.contas.estado)
         estado = SimpleNamespace(
-            contas=self.contas, relogio=self.relogio, registro=MagicMock(), idempotencia=IdempotenciaRepository(), id_agencia=0
+            contas=self.contas, relogio=self.relogio, registro=registro, idempotencia=IdempotenciaRepository(), id_agencia=0,
+            bully=MagicMock(obter_lider_atual=MagicMock(return_value=0)),
+            coordenador=Coordenador(0, self.relogio, registro, self.contas.estado, participante),
         )
         self.request = SimpleNamespace(app=SimpleNamespace(state=estado))
 
@@ -84,6 +91,13 @@ class TestSincronizacao(unittest.TestCase):
         self.assertEqual(resultado["saldo"], 70)
         self.assertEqual(self.contas.obter(6)["saldo"], 30)
         self.assertEqual(resultado["vetorAtual"], self.relogio.atual())
+
+    def test_transferencia_abortada_pelo_2pc_nao_debita(self):
+        with self.assertRaises(HTTPException) as erro:
+            self.sincronizar(tipo="TRANSFERENCIA", valor=30, idDestino=99, idempotencyKey="t")
+        self.assertEqual(erro.exception.status_code, 422)
+        self.assertEqual(self.contas.obter(3)["saldo"], 100)
+        self.assertEqual(self.contas.obter(3)["reservado"], 0)
 
     def test_tipo_desconhecido_e_recusado(self):
         with self.assertRaises(HTTPException) as erro:

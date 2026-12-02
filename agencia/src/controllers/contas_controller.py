@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 import config
-from controllers.transferencias_controller import TransferenciaBody, executar_transferencia
+from controllers.transferencias_controller import executar_transferencia
 from repositories.conta_repository import SaldoInsuficiente, saldo_disponivel
 from auth.security import exigir_dono_ou_admin, exigir_usuario_ou_admin, hash_senha
 from services.relogio_vetorial import comparar_vetores
@@ -204,15 +204,14 @@ def sincronizar_operacao_pendente(
             registro.registrar("SINCRONIZACAO_OFFLINE", ts, {"id": id, "tipo": body.tipo, "valor": body.valor})
             resultado = {**conta_publica(contas.obter(id)), "vetorAtual": ts}
 
-        # A transferencia pode publicar no broker, entao roda fora do lock: uma rede
-        # lenta nao pode segurar as mensagens do Bully, que tem timeout de 1s.
+        # A transferencia passa pelo 2PC (chamadas de rede ate a lider e as
+        # participantes), entao roda fora do lock do relogio.
         if body.tipo == "TRANSFERENCIA":
-            executar_transferencia(
-                TransferenciaBody(
-                    idOrigem=id, idDestino=body.idDestino, valor=body.valor, idempotencyKey=body.idempotencyKey or str(uuid4())
-                ),
-                request,
-            )
+            status, corpo = executar_transferencia(id, body.idDestino, body.valor, body.idempotencyKey or str(uuid4()), request)
+            if status != 200:
+                # 409 na sincronizacao significa sempre conflito de vetor; uma transferencia
+                # ainda em andamento vira 423, que o app trata como "tente de novo depois"
+                raise HTTPException(status_code=423 if status == 409 else status, detail=corpo.get("detail"))
             with relogio.exclusivo():
                 resultado = {**conta_publica(contas.obter(id)), "vetorAtual": relogio.atual()}
     except BaseException:
