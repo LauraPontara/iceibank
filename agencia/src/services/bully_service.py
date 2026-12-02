@@ -1,9 +1,10 @@
 import threading
 import time
 
-import requests
-
 import config
+
+# Mesma interface do requests, mas as mensagens do Bully levam o token interno
+from services import cliente_interno as requests
 
 TIMEOUT_S = 1
 INTERVALO_HEARTBEAT_S = 3
