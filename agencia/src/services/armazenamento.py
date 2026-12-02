@@ -25,6 +25,8 @@ class EstadoDuravel:
         self.coordenacoes: dict[str, dict] = {}
         self.participacoes: dict[str, dict] = {}
         self.idempotencia: dict[str, dict] = {}
+        # Outbox: eventos de decisao ainda nao publicados na nuvem, por txId
+        self.outbox: dict[str, dict] = {}
         self.caminho = None
         if id_agencia is not None:
             os.makedirs(config.DATA_DIR, exist_ok=True)
@@ -41,6 +43,7 @@ class EstadoDuravel:
         self.coordenacoes = dados.get("coordenacoes", {})
         self.participacoes = dados.get("participacoes", {})
         self.idempotencia = dados.get("idempotencia", {})
+        self.outbox = dados.get("outbox", {})
 
     def salvar(self) -> None:
         if self.caminho is None:
@@ -51,6 +54,7 @@ class EstadoDuravel:
                 "coordenacoes": self.coordenacoes,
                 "participacoes": self.participacoes,
                 "idempotencia": self.idempotencia,
+                "outbox": self.outbox,
             }
             temporario = self.caminho + ".tmp"
             with open(temporario, "w", encoding="utf-8") as arquivo:
