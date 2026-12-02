@@ -19,6 +19,9 @@ services:
       ICEIBANK_ADMIN_SENHA: ${ICEIBANK_ADMIN_SENHA:-}
     ports: ["4030:4030"]
     volumes: ["dados-0:/dados"]
+    # Sem isto, resolver o nome de uma agencia parada leva ~8s (o DNS do Docker repassa
+    # a consulta ao Windows) e estoura todos os timeouts do Bully e do 2PC
+    dns_opt: ["timeout:1", "attempts:1"]
     depends_on: [rabbitmq]
     restart: on-failure
 
@@ -30,6 +33,9 @@ services:
       FALHA_2PC: "${FALHA_2PC_1:-}"
     ports: ["4031:4031"]
     volumes: ["dados-1:/dados"]
+    # Sem isto, resolver o nome de uma agencia parada leva ~8s (o DNS do Docker repassa
+    # a consulta ao Windows) e estoura todos os timeouts do Bully e do 2PC
+    dns_opt: ["timeout:1", "attempts:1"]
     depends_on: [rabbitmq]
     restart: on-failure
 
@@ -41,6 +47,9 @@ services:
       FALHA_2PC: "${FALHA_2PC_2:-}"
     ports: ["4032:4032"]
     volumes: ["dados-2:/dados"]
+    # Sem isto, resolver o nome de uma agencia parada leva ~8s (o DNS do Docker repassa
+    # a consulta ao Windows) e estoura todos os timeouts do Bully e do 2PC
+    dns_opt: ["timeout:1", "attempts:1"]
     depends_on: [rabbitmq]
     restart: on-failure
 
