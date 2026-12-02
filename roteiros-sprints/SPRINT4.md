@@ -1591,8 +1591,8 @@ O **protocolo** (fases, regras do participante e do coordenador, recuperação) 
 - [ ] Segredos fora do repositório (`.env` no `.gitignore`)
 - [ ] JWT, frontend web, mensageria (Sprint 2), Bully e app Flutter (Sprint 3) continuam funcionando sem regressão
 - [ ] Pelo menos **uma funcionalidade adicional** implementada e documentada (seção 2.1)
-- [ ] Pasta `evidencias/sprint4/` com os 12 prints indicados na seção 4.2
-- [ ] Arquivo `RESPOSTAS.md` atualizado com as questões das seções 5.10, 6.6, 7.4, 8.7, 9.3 e 10.4, os registros dos cenários da Parte D e a descrição da funcionalidade adicional
+- [ ] Pasta `evidencias/sprint4/` com os 13 prints indicados na seção 4.2
+- [ ] Arquivo `RESPOSTAS.md` atualizado com as questões das seções 5.10, 6.6, 7.4, 8.7, 9.3 e 10.7, os registros dos cenários da Parte D e a descrição da funcionalidade adicional
 - [ ] Declaração de uso de IA, se houver (conforme a nota de transparência no início)
 
 ---
