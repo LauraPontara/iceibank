@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 import config
 from controllers.transferencias_controller import TransferenciaBody, executar_transferencia
-from repositories.conta_repository import SaldoInsuficiente
+from repositories.conta_repository import SaldoInsuficiente, saldo_disponivel
 from auth.security import exigir_dono_ou_admin, exigir_usuario_ou_admin, hash_senha
 from services.relogio_vetorial import comparar_vetores
 
@@ -36,7 +36,14 @@ class SincronizarBody(BaseModel):
 
 
 def conta_publica(conta: dict) -> dict:
-    return {"id": conta["id"], "nomeAluno": conta["nomeAluno"], "saldo": conta["saldo"]}
+    # reservado: valor travado por transferencias 2PC em andamento; disponivel: o que pode ser gasto
+    return {
+        "id": conta["id"],
+        "nomeAluno": conta["nomeAluno"],
+        "saldo": conta["saldo"],
+        "reservado": conta.get("reservado", 0),
+        "disponivel": saldo_disponivel(conta),
+    }
 
 
 @router.post("/contas", status_code=201)
@@ -133,7 +140,7 @@ def _aplicar_saque(id: int, body: ValorBody, request: Request) -> dict:
         try:
             conta = contas.debitar(id, body.valor)
         except SaldoInsuficiente:
-            raise HTTPException(status_code=400, detail="Saldo insuficiente.")
+            raise HTTPException(status_code=422, detail="Saldo insuficiente.")
         ts = relogio.evento_local()
     registro.registrar("SAQUE", ts, {"id": id, "valor": body.valor, "novoSaldo": conta["saldo"]})
 
@@ -192,7 +199,7 @@ def sincronizar_operacao_pendente(
                 try:
                     contas.debitar(id, body.valor)
                 except SaldoInsuficiente:
-                    raise HTTPException(status_code=400, detail="Saldo insuficiente.")
+                    raise HTTPException(status_code=422, detail="Saldo insuficiente.")
             ts = relogio.evento_local()
             registro.registrar("SINCRONIZACAO_OFFLINE", ts, {"id": id, "tipo": body.tipo, "valor": body.valor})
             resultado = {**conta_publica(contas.obter(id)), "vetorAtual": ts}

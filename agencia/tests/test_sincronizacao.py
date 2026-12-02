@@ -76,7 +76,7 @@ class TestSincronizacao(unittest.TestCase):
     def test_saque_maior_que_o_saldo_nao_avanca_o_relogio(self):
         with self.assertRaises(HTTPException) as erro:
             self.sincronizar(tipo="SAQUE", valor=500)
-        self.assertEqual(erro.exception.status_code, 400)
+        self.assertEqual(erro.exception.status_code, 422)
         self.assertEqual(self.relogio.atual(), [0, 0, 0])
 
     def test_transferencia_local_debita_e_credita(self):
