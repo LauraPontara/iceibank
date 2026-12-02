@@ -1,0 +1,52 @@
+services:
+  rabbitmq:
+    # Broker da mensageria do Sprint 2 (consumidor de creditos e fila de mensagens mortas)
+    image: rabbitmq:3-management
+    ports: ["5672:5672", "15672:15672"]
+    restart: unless-stopped
+
+  agencia-0:
+    build: ./agencia
+    environment: &comum
+      AGENCIA_ID: "0"
+      FALHA_2PC: "${FALHA_2PC_0:-}"
+      TOKEN_INTERNO: ${TOKEN_INTERNO:?defina TOKEN_INTERNO no arquivo .env}
+      # Mesmo OFFSET pessoal dos sprints anteriores: agencias nas portas 4030, 4031 e 4032
+      PORTA_BASE: "4030"
+      AGENCIAS_HOSTS: agencia-0,agencia-1,agencia-2
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      ICEIBANK_ADMIN_USUARIO: ${ICEIBANK_ADMIN_USUARIO:-}
+      ICEIBANK_ADMIN_SENHA: ${ICEIBANK_ADMIN_SENHA:-}
+    ports: ["4030:4030"]
+    volumes: ["dados-0:/dados"]
+    depends_on: [rabbitmq]
+    restart: on-failure
+
+  agencia-1:
+    build: ./agencia
+    environment:
+      <<: *comum
+      AGENCIA_ID: "1"
+      FALHA_2PC: "${FALHA_2PC_1:-}"
+    ports: ["4031:4031"]
+    volumes: ["dados-1:/dados"]
+    depends_on: [rabbitmq]
+    restart: on-failure
+
+  agencia-2:
+    build: ./agencia
+    environment:
+      <<: *comum
+      AGENCIA_ID: "2"
+      FALHA_2PC: "${FALHA_2PC_2:-}"
+    ports: ["4032:4032"]
+    volumes: ["dados-2:/dados"]
+    depends_on: [rabbitmq]
+    restart: on-failure
+
+# Um volume nomeado por agencia, montado em /dados: estado e logs sobrevivem
+# a um restart e a um docker compose down (sem -v).
+volumes:
+  dados-0:
+  dados-1:
+  dados-2:
