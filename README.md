@@ -1,6 +1,12 @@
 # iceibank
 Trabalho Prático do Laboratório de Desenvolvimento de Aplicações Móveis e Distribuídas
 
+## Vídeo da Sprint 4
+
+[![Vídeo de apresentação da Sprint 4](evidencias/video/capa-sprint-4.png)](evidencias/video/apresentacao-sprint-4.mp4)
+
+Clique na imagem para assistir (4min34s, sem áudio). O vídeo usa gravações reais do sistema rodando no Docker Compose. Ele passa pela persistência em volumes, as rotas internas com token, a transferência em duas fases (2PC) com COMMIT e com ABORT, as quedas do participante e da coordenadora, o bloqueio do 2PC, o comprovante na nuvem local (LocalStack), o padrão outbox e o app Flutter usando o 2PC.
+
 ## Vídeo das Sprints 2 e 3
 
 [![Vídeo de apresentação das Sprints 2 e 3](evidencias/video/capa.png)](evidencias/video/apresentacao-sprints-2-e-3.mp4)
